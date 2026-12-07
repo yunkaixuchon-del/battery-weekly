@@ -6,6 +6,8 @@ const escapeHTML = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;"
 const safeURL = (v) => { try { const u = new URL(v); return u.protocol === "https:" ? u.href : "#"; } catch { return "#"; } };
 const findPaper = (doi) => data.papers.find(p => p.doi === doi) || (data.archived_papers || []).find(p => p.doi === doi);
 const topicName = (id) => data.topics.find(t => t.id === id)?.name || id;
+const matchesFilters = (p) => (state.topic === "all" || p.topics.includes(state.topic)) && (state.journal === "all" || p.journal === state.journal) && (!state.search || [p.title,p.title_translation?.title_zh,p.analysis?.title_zh,p.analysis?.summary_zh,p.journal,p.doi].join(" ").toLowerCase().includes(state.search));
+const allPublishedPapers = () => [...data.papers, ...(data.archived_papers || [])].sort((a,b) => data.journals.indexOf(a.journal) - data.journals.indexOf(b.journal) || String(b.published || "").localeCompare(String(a.published || "")));
 function authorsHTML(p) {
   const authors = (Array.isArray(p.authors) ? p.authors : []).filter(name => typeof name === "string" && name.trim()).map(name => name.trim());
   return `<p class="paper-authors">${authors.length ? `作者：${authors.map(escapeHTML).join(" · ")}` : "作者信息待补充"}</p>`;
@@ -42,14 +44,15 @@ function paperHTML(p, i) {
 function render() {
   const issue = data.issues.find(x => x.id === state.issue) || data.issues[0];
   $("volume").textContent = String(Math.max(1, data.issues.length - data.issues.indexOf(issue))).padStart(2,"0");
-  $("issue-date").textContent = issue ? `${issue.id} · ${issue.date}` : "文献索引";
+  $("issue-date").textContent = state.view === "topic_archive" ? "历期主题索引" : issue ? `${issue.id} · ${issue.date}` : "文献索引";
+  document.querySelector(".issue-number").classList.toggle("hidden", state.view === "topic_archive");
   document.querySelectorAll(".nav button").forEach(b => { const active = b.dataset.view === state.view; b.classList.toggle("active",active); if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current"); });
   $("papers").classList.toggle("hidden", state.view === "archive");
   $("archives").classList.toggle("hidden", state.view !== "archive");
   document.querySelector(".tools").classList.toggle("hidden", state.view === "archive");
-  $("eyebrow").textContent = state.view === "issue" ? issue?.label || "本期" : state.view === "all" ? "文献索引" : "按周归档";
-  $("view-title").textContent = state.view === "archive" ? "历史周报" : state.view === "all" ? "近期精选" : "电池与储能研究";
-  $("view-description").textContent = state.view === "archive" ? "每期保留文献、简介和原文出处。" : state.view === "all" ? "按研究内容与证据质量精选，不设每周最低篇数；近期最多保留 100 篇。" : issue ? `${issue.from} — ${issue.to} · ${issue.papers.length} 篇精选` : "首期正在整理。";
+  $("eyebrow").textContent = state.view === "topic_archive" ? "历期主题索引" : state.view === "issue" ? issue?.label || "本期" : state.view === "all" ? "文献索引" : "按周归档";
+  $("view-title").textContent = state.view === "topic_archive" ? `${topicName(state.topic)} · 已收录文献` : state.view === "archive" ? "历史周报" : state.view === "all" ? "近期精选" : "电池与储能研究";
+  $("view-description").textContent = state.view === "topic_archive" ? "汇集近期精选与历史周报中已收录的相关文献，保留原发表日期与解读。" : state.view === "archive" ? "每期保留文献、简介和原文出处。" : state.view === "all" ? "按研究内容与证据质量精选，不设每周最低篇数；近期最多保留 100 篇。" : issue ? `${issue.from} — ${issue.to} · ${issue.papers.length} 篇精选` : "首期正在整理。";
   if (state.view === "issue" && issue) {
     const earlier = issue.papers.map(findPaper).filter(p => p && collectionNote(p)).length;
     if (earlier) $("view-description").textContent += ` 其中 ${earlier} 篇为较早发表、本期首次收录，日期按原文保留。`;
@@ -60,11 +63,12 @@ function render() {
     $("archives").innerHTML = data.issues.map(x => `<button class="archive-item" data-issue="${escapeHTML(x.id)}"><strong>${escapeHTML(x.id)} · ${escapeHTML(x.label)}</strong><span>${escapeHTML(x.date)} / ${x.papers.length} 篇 →</span></button>`).join("");
     return;
   }
-  let papers = state.view === "issue" ? (issue?.papers || []).map(doi => findPaper(doi)).filter(Boolean) : data.papers;
+  let papers = state.view === "topic_archive" ? allPublishedPapers() : state.view === "issue" ? (issue?.papers || []).map(doi => findPaper(doi)).filter(Boolean) : data.papers;
   const total = papers.length;
-  papers = papers.filter(p => (state.topic === "all" || p.topics.includes(state.topic)) && (state.journal === "all" || p.journal === state.journal) && (!state.search || [p.title,p.title_translation?.title_zh,p.analysis?.title_zh,p.analysis?.summary_zh,p.journal,p.doi].join(" ").toLowerCase().includes(state.search)));
+  papers = papers.filter(matchesFilters);
   $("result-count").textContent = `${papers.length} / ${total} 篇文献`;
-  $("papers").innerHTML = papers.length ? papers.map(paperHTML).join("") : `<div class="empty">${total ? "没有符合筛选条件的文献，试试其他关键词或方向。" : "本期暂无符合筛选条件的文献。"}</div>`;
+  const olderMatches = state.view !== "topic_archive" && state.topic !== "all" ? allPublishedPapers().filter(matchesFilters).length : 0;
+  $("papers").innerHTML = papers.length ? papers.map(paperHTML).join("") : `<div class="empty"><p>${total ? "当前列表没有符合筛选条件的文献。" : "本期暂无符合筛选条件的文献。"}</p>${olderMatches ? `<button class="title-button" data-show-topic-archive>查看已收录的${escapeHTML(topicName(state.topic))}文献（${olderMatches}篇） →</button>` : "试试其他关键词或方向。"}</div>`;
 }
 function detail(doi) {
   const p = findPaper(doi);
@@ -75,10 +79,10 @@ function detail(doi) {
   $("detail").showModal();
 }
 document.querySelector(".nav").addEventListener("click", e => { const b=e.target.closest("button[data-view]");if(!b||!data)return;state.view=b.dataset.view;state.issue=null;render(); });
-$("topics").addEventListener("click", e => { const b=e.target.closest("button");if(!b||!data)return;state.topic=b.dataset.topic;document.querySelectorAll("#topics button").forEach(n=>{const selected=n===b;n.classList.toggle("selected",selected);n.setAttribute("aria-pressed",String(selected));});render(); });
+$("topics").addEventListener("click", e => { const b=e.target.closest("button");if(!b||!data)return;state.topic=b.dataset.topic;if(state.view==="topic_archive"&&state.topic==="all")state.view="all";document.querySelectorAll("#topics button").forEach(n=>{const selected=n===b;n.classList.toggle("selected",selected);n.setAttribute("aria-pressed",String(selected));});render(); });
 $("journal").addEventListener("change", e => {state.journal=e.target.value;render();});
 $("search").addEventListener("input", e=>{state.search=e.target.value.trim().toLowerCase();if(data)render();});
-$("papers").addEventListener("click", e=>{const b=e.target.closest("[data-doi]");if(b)detail(b.dataset.doi);});
+$("papers").addEventListener("click", e=>{if(e.target.closest("[data-show-topic-archive]")){state.view="topic_archive";render();return;}const b=e.target.closest("[data-doi]");if(b)detail(b.dataset.doi);});
 $("archives").addEventListener("click",e=>{const b=e.target.closest("[data-issue]");if(b){state.issue=b.dataset.issue;state.view="issue";state.topic="all";state.journal="all";state.search="";$("journal").value="all";$("search").value="";document.querySelectorAll("#topics button").forEach(n=>{const selected=n.dataset.topic==="all";n.classList.toggle("selected",selected);n.setAttribute("aria-pressed",String(selected));});render();}});
 $("close-detail").addEventListener("click",()=>$("detail").close());
 $("detail").addEventListener("click",e=>{if(e.target===$("detail")){const r=$("detail").getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$("detail").close();}});

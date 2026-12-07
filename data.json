@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-07T11:07:15+08:00",
+  "updated_at": "2026-12-08T00:13:30+08:00",
   "timezone": "Asia/Shanghai",
   "topics": [
     {
@@ -21,6 +21,10 @@
     {
       "id": "battery_ai",
       "name": "电池 AI 与材料设计"
+    },
+    {
+      "id": "recycling",
+      "name": "电池回收"
     }
   ],
   "journals": [
@@ -21716,7 +21720,8 @@
       "url": "https://doi.org/10.1002/adma.75592",
       "topics": [
         "interface",
-        "storage"
+        "storage",
+        "recycling"
       ],
       "score": 7,
       "authors": [
@@ -26075,7 +26080,8 @@
       "topics": [
         "aqueous",
         "interface",
-        "storage"
+        "storage",
+        "recycling"
       ],
       "score": 14,
       "authors": [
@@ -32400,7 +32406,8 @@
       "abstract_kind": "abstract",
       "url": "https://doi.org/10.1002/anie.4146793",
       "topics": [
-        "storage"
+        "storage",
+        "recycling"
       ],
       "score": 5,
       "authors": [
@@ -33448,7 +33455,8 @@
       "url": "https://doi.org/10.1002/anie.5827213",
       "topics": [
         "interface",
-        "storage"
+        "storage",
+        "recycling"
       ],
       "score": 7,
       "authors": [
@@ -35291,7 +35299,8 @@
       "url": "https://doi.org/10.1016/j.apenergy.2026.128175",
       "topics": [
         "interface",
-        "storage"
+        "storage",
+        "recycling"
       ],
       "score": 10,
       "authors": [
@@ -39339,7 +39348,8 @@
       "url": "https://doi.org/10.1016/j.jpowsour.2026.240500",
       "topics": [
         "storage",
-        "lifetime"
+        "lifetime",
+        "recycling"
       ],
       "score": 12,
       "authors": [
@@ -49108,7 +49118,8 @@
       "url": "https://doi.org/10.1021/jacs.6c10655",
       "topics": [
         "aqueous",
-        "storage"
+        "storage",
+        "recycling"
       ],
       "score": 12,
       "authors": [
@@ -52940,7 +52951,8 @@
       "topics": [
         "aqueous",
         "interface",
-        "storage"
+        "storage",
+        "recycling"
       ],
       "score": 14,
       "authors": [
@@ -56710,7 +56722,8 @@
       "topics": [
         "aqueous",
         "interface",
-        "storage"
+        "storage",
+        "recycling"
       ],
       "score": 20,
       "authors": [
